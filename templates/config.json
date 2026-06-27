@@ -1,0 +1,154 @@
+{
+  "version": "1.0",
+  "language": "zh-CN",
+  "default_export_format": "md",
+  "force_validation_gates": true,
+  "max_questions_per_round": 3,
+  "agent_parallel_batch_size": 5,
+  "output_encoding": "utf-8",
+  "template_engine": "markdown",
+  "cross_validation_agents": 2,
+
+  "round_configuration": {
+    "round_1": {
+      "label": "项目命名与定位",
+      "max_questions": 3,
+      "required_fields": ["name", "prefix", "description"],
+      "validation_gate": false
+    },
+    "round_2": {
+      "label": "业务流程深挖",
+      "max_questions_per_dimension": 3,
+      "dimensions": ["input", "processing", "output", "gate", "exception"],
+      "min_stages": 2,
+      "validation_gate": true,
+      "validation_gate_items": [
+        "has_start_and_end",
+        "min_stages_met",
+        "all_dimensions_complete",
+        "io_chain_intact",
+        "has_at_least_one_gate",
+        "has_at_least_one_exception"
+      ]
+    },
+    "round_3": {
+      "label": "外部 Skill 集成",
+      "max_questions_per_skill": 5,
+      "dimensions": ["timing", "io_spec", "install_check", "install_strategy", "fallback"],
+      "validation_gate": true,
+      "validation_gate_items": [
+        "clear_timing",
+        "io_defined",
+        "install_status_checked",
+        "install_strategy_set",
+        "fallback_actionable",
+        "frequency_reasonable"
+      ]
+    },
+    "round_4": {
+      "label": "核心规则定义",
+      "max_questions": 5,
+      "required_fields": ["generic_rules", "custom_rules"],
+      "validation_gate": false
+    },
+    "round_5": {
+      "label": "命令体系设计",
+      "auto_derive": true,
+      "min_commands_per_stage": 1,
+      "validation_gate": false
+    },
+    "round_6": {
+      "label": "生成与质检",
+      "agent_batches": 6,
+      "cross_validate": true,
+      "cross_validation_agents": 2
+    }
+  },
+
+  "agent_generation": {
+    "batch_1": {
+      "label": "入口文件",
+      "parallelism": 3,
+      "files": ["SKILL.md", "CLAUDE.md", "AGENTS.md"]
+    },
+    "batch_2": {
+      "label": "核心命令",
+      "parallelism": 5,
+      "files": ["commands/{prefix}/init.md", "commands/{prefix}/build.md", "commands/{prefix}/export.md", "commands/{prefix}/install.md", "commands/{prefix}/doctor.md"]
+    },
+    "batch_3": {
+      "label": "编排命令",
+      "parallelism": 8,
+      "files": ["commands/{prefix}/add-flow.md", "commands/{prefix}/del-flow.md", "commands/{prefix}/edit-flow.md", "commands/{prefix}/insert-flow.md", "commands/{prefix}/move-flow.md", "commands/{prefix}/validate-flow.md", "commands/{prefix}/add-skill.md", "commands/{prefix}/del-skill.md"]
+    },
+    "batch_4": {
+      "label": "规则与门禁命令",
+      "parallelism": 5,
+      "files": ["commands/{prefix}/add-rule.md", "commands/{prefix}/del-rule.md", "commands/{prefix}/list-rules.md", "commands/{prefix}/check-deps.md", "commands/{prefix}/add-gate.md"]
+    },
+    "batch_5": {
+      "label": "工作流与模板",
+      "parallelism": 2,
+      "files": ["workflows/*", "templates/*"]
+    },
+    "batch_6": {
+      "label": "参考文献与剧本",
+      "parallelism": 2,
+      "files": ["references/*", "playbooks/*"]
+    }
+  },
+
+  "command_prefixes": {
+    "project_management": ["init", "select", "list", "status"],
+    "flow_orchestration": ["add-flow", "insert-flow", "del-flow", "edit-flow", "move-flow", "validate-flow"],
+    "skill_integration": ["add-skill", "del-skill", "check-deps"],
+    "rule_management": ["add-rule", "del-rule", "list-rules", "add-gate"],
+    "build_export": ["build", "validate", "export", "install"],
+    "diagnostics": ["doctor"]
+  },
+
+  "io_validation": {
+    "check_field_names": true,
+    "check_field_types": true,
+    "check_source_traceability": true,
+    "check_exception_propagation": true,
+    "check_format_conversion": true,
+    "allow_incremental_validation": true,
+    "block_on_chain_break": true
+  },
+
+  "template_settings": {
+    "placeholder_pattern": "{{VAR_NAME}}",
+    "case_sensitive_placeholders": true,
+    "strict_mode": true,
+    "fallback_on_missing_placeholder": "keep_placeholder",
+    "validate_after_generation": true
+  },
+
+  "state_management": {
+    "state_file": "STATE.md",
+    "project_file": "PROJECT.md",
+    "rules_file": "RULES.md",
+    "auto_update_on_change": true,
+    "version_increment_on_save": true,
+    "backup_before_edit": true,
+    "max_backup_versions": 10
+  },
+
+  "error_handling": {
+    "max_retries": 3,
+    "retry_delay_ms": 1000,
+    "fallback_on_failure": "continue_with_warning",
+    "log_errors_to_file": true,
+    "error_log_path": ".mate/errors.log"
+  },
+
+  "export_settings": {
+    "include_references": true,
+    "include_templates": true,
+    "include_playbooks": true,
+    "include_scripts": true,
+    "exclude_patterns": [".mate/", "*.tmpl", "node_modules/"],
+    "compress_output": false
+  }
+}
