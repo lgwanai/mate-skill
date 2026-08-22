@@ -42,4 +42,8 @@ bash scripts/install.sh --claude
 - `/mate-init` 每轮最多问 3 个问题，能推断的不追问
 - `/mate-extract-history` 从当前对话历史萃取 `.mate/` 描述文件，用户确认前不得打包
 - `/mate-build-from-spec` 从流程描述文件导入规格，必须先校验可行性和外部依赖 Skill 正确性
+- `/mate-build-from-excel` 从标准 Excel 全量导入配置，逐步骤真实测试并在全部通过后打包
+- `/mate-create-skill` 启动 FlowGram 本地编排器；保存只写描述，发布后按 status 事件真实测试并使用 `skill-creator` 生成 zip
+- 每个启用步骤必须达到测试覆盖率和通过率 100%；无法构造输入时进入 `waiting_user` 请求用户配合
+- 测试证据必须落盘；未通过封装后复测的暂存 Skill 不得发布到 `exports/`
 - 所有关键信息必须落盘到 `.mate/**/*.md`，不只在对话里

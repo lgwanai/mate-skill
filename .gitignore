@@ -1,0 +1,5 @@
+apps/flowgram-skill-studio/node_modules/
+apps/flowgram-skill-studio/dist/
+*.pyc
+__pycache__/
+

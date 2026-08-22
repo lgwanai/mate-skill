@@ -14,15 +14,20 @@ mate-skill 的目标不是只生成一组文档，而是生成一个能严格管
 - **Retry and recovery**: 节点失败时按策略重试、降级、回滚或进入 BLOCKING gate。
 - **Template-driven output**: 产出文件基于 `templates/` 生成，保持结构一致。
 - **Cross validation**: 通过双 Agent 交叉质检验证一致性、完整性、产物清单和指令契约。
+- **Excel specification**: 提供覆盖现有全部配置的多工作流、多步骤 Excel 模板，填写后可直接导入。
+- **Real step testing**: 每个启用步骤必须实际执行并留存证据；覆盖率和通过率均为 100% 才能发行。
+- **Visual orchestration**: 基于 FlowGram 的本地画布编辑节点，保存为 `.mate/` 描述，发布后由当前 Agent 自动消费并生成 `.skill.zip`。
 
 ## How It Works
 
 ```mermaid
 flowchart LR
-    A["业务流程描述"] --> B["6 轮引导建模"]
+    A["业务流程描述 / 标准 Excel / FlowGram 画布"] --> B["6 轮引导、全量导入或可视化编排"]
     B --> C["流程 / 规则 / 工具 / 门禁规格"]
-    C --> D["生成 Skill 文件"]
-    D --> E["交叉质检"]
+    C --> T["逐步骤真实测试"]
+    T --> D["生成暂存 Skill"]
+    D --> R["封装后逐步骤复测"]
+    R --> E["交叉质检并发布"]
     E --> F["可安装数字员工 Skill"]
 
     F --> G["状态机执行"]
@@ -67,6 +72,7 @@ mate-skill 通过 6 轮建模把业务流程转成可执行 Skill：
 | 质量门禁 | 输出必须通过结构完整性、I/O 兼容性、规则一致性和业务质量检查 |
 | 工具治理 | 外部依赖必须有检测、安装/提示安装、失败策略和降级方案 |
 | 状态追踪 | 每次状态变化、重试、失败、回滚、工具检测和降级都写入 `STATE.md` |
+| 实测发行 | 每个启用步骤至少一个实际执行用例，覆盖率、执行率和通过率均为 100% |
 
 ## Commands
 
@@ -108,6 +114,8 @@ mate-skill 通过 6 轮建模把业务流程转成可执行 Skill：
 
 | Command | Description |
 |---------|-------------|
+| `/mate-create-skill [项目名或路径] [--port 3210]` | 启动 FlowGram 本地编排器，发布后联动 Agent 生成 Skill zip |
+| `/mate-build-from-excel [Excel路径] [--project 项目名] [--yes]` | 从标准 Excel 全量导入，逐步骤实测后打包 |
 | `/mate-build-from-spec [流程描述文件路径] [--project 项目名]` | 从流程描述文件导入规格，校验后打包成 Skill |
 | `/mate-build` | 生成完整 Skill 文件系统 |
 | `/mate-validate` | 交叉质检生成文件 |
@@ -188,6 +196,38 @@ Before packaging, mate-skill validates:
 
 Packaging starts only after the user confirms the feasibility report and build plan.
 
+### Build from Excel
+
+打开 [Excel 配置模板](templates/mate-skill-config-template.xlsx)，按工作表填写项目、多个工作流和步骤、输入、执行逻辑、工具、输出、异常、规则、门禁、产物、指令、命令、全局配置和测试用例，然后运行：
+
+```bash
+/mate-build-from-excel specs/approval-bot.xlsx --project approval-bot
+```
+
+如希望在全部测试通过后自动确认最终发布，可显式使用：
+
+```bash
+/mate-build-from-excel specs/approval-bot.xlsx --project approval-bot --yes
+```
+
+`--yes` 不跳过依赖探测、用户输入、安全确认或测试门禁。mate-skill 会无损解析 Excel、逐步骤实际测试、保存证据、生成暂存 Skill，并在封装后复测覆盖率和通过率均达到 100% 后发布到 `exports/`。
+
+字段和兼容性说明见 [Excel 配置规范](templates/MATE-SKILL-EXCEL-SCHEMA.md)。
+
+### Visual creation with FlowGram
+
+```bash
+/mate-create-skill approval-bot
+```
+
+命令会启动只监听本机回环地址的可视化页面。默认的开始节点配置 Skill 基本信息；点击节点右侧 `+` 创建流程、条件、工具或质量门禁后继节点，无需左侧 toolbox。条件节点支持多个带独立表达式、输出端口和后继节点的分支。
+
+- “保存描述”原子写入 `approval-bot/.mate/`，状态为 `draft`，不会打包。
+- “发布并打包”写入唯一 `publish_id`；当前 Agent 轮询到事件后执行真实测试，使用 `skill-creator` 生成并校验 Skill。
+- 成功产出 `approval-bot/exports/{skill-id}-{version}-r{revision}.skill.zip`；是否安装不影响 zip 产出。
+
+页面与 Agent 的文件协议见 [可视化编排协议](references/visual-orchestration.md)。[FlowGram](https://github.com/bytedance/flowgram.ai) 是画布框架，mate-skill 通过固定版本的 `@flowgram.ai/free-layout-editor` 在其上实现项目字段、状态事件、测试门禁和 Skill 打包桥接。
+
 For a concrete example, see [examples/simple-approval/README.md](examples/simple-approval/README.md) and [playbooks/create-approval-flow.md](playbooks/create-approval-flow.md).
 
 ## Repository Structure
@@ -200,8 +240,11 @@ mate-skill/
 ├── commands/mate/           # Slash command definitions
 ├── workflows/                # Command workflow details
 ├── references/               # Methodology and validation specs
+├── apps/flowgram-skill-studio/ # FlowGram local visual editor
 ├── templates/                # Generation templates
-│   └── FLOW-DESCRIPTION.md   # Import template for direct packaging
+│   ├── FLOW-DESCRIPTION.md   # Markdown import template
+│   ├── mate-skill-config-template.xlsx
+│   └── MATE-SKILL-EXCEL-SCHEMA.md
 ├── playbooks/                # Scenario playbooks
 ├── examples/                 # Example projects
 └── scripts/                  # Installation scripts
@@ -217,15 +260,19 @@ Generated projects use this structure:
 │   ├── RULES.md
 │   ├── flows/
 │   ├── skills/
-│   └── gates/
-└── exports/                  # Generated Skill files
-    ├── SKILL.md
-    ├── AGENTS.md
-    ├── CLAUDE.md
-    ├── commands/
-    ├── workflows/
-    ├── templates/
-    └── references/
+│   ├── gates/
+│   ├── orchestration/
+│   │   ├── workflow.json
+│   │   ├── status.json
+│   │   └── package-manifest.json
+│   └── tests/
+│       ├── test-plan.md
+│       ├── test-results.md
+│       ├── package-replay-results.md
+│       └── evidence/
+└── exports/                  # Generated Skill files and release archives
+    ├── {skill-id}-{version}-r{revision}/
+    └── {skill-id}-{version}-r{revision}.skill.zip
 ```
 
 ## Validation Model

@@ -113,6 +113,9 @@
 | 规则注册 | `.mate/RULES.md` | {{FILE_RULES_EXISTS}} | v{{VER_RULES}} | {{FILE_RULES_STATUS}} | {{FILE_RULES_DATE}} |
 | 流程规格 | `.mate/flows/` | {{FILE_FLOWS_EXISTS}} | — | {{FILE_FLOWS_STATUS}} | {{FILE_FLOWS_DATE}} |
 | 技能规格 | `.mate/skills/` | {{FILE_SKILLS_EXISTS}} | — | {{FILE_SKILLS_STATUS}} | {{FILE_SKILLS_DATE}} |
+| 测试计划 | `.mate/tests/test-plan.md` | {{FILE_TEST_PLAN_EXISTS}} | v{{VER_TEST_PLAN}} | {{FILE_TEST_PLAN_STATUS}} | {{FILE_TEST_PLAN_DATE}} |
+| 实测结果 | `.mate/tests/test-results.md` | {{FILE_TEST_RESULTS_EXISTS}} | v{{VER_TEST_RESULTS}} | {{FILE_TEST_RESULTS_STATUS}} | {{FILE_TEST_RESULTS_DATE}} |
+| 封装后复测 | `.mate/tests/package-replay-results.md` | {{FILE_REPLAY_EXISTS}} | v{{VER_REPLAY}} | {{FILE_REPLAY_STATUS}} | {{FILE_REPLAY_DATE}} |
 | 中央路由 | `exports/SKILL.md` | {{FILE_SKILLMD_EXISTS}} | v{{VER_SKILLMD}} | {{FILE_SKILLMD_STATUS}} | — |
 | CLI 入口 | `exports/CLAUDE.md` | {{FILE_CLAUDE_EXISTS}} | v{{VER_CLAUDE}} | {{FILE_CLAUDE_STATUS}} | — |
 | Agent 入口 | `exports/AGENTS.md` | {{FILE_AGENTS_EXISTS}} | v{{VER_AGENTS}} | {{FILE_AGENTS_STATUS}} | — |

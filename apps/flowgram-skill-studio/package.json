@@ -1,0 +1,27 @@
+{
+  "name": "@mate-skill/flowgram-skill-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FlowGram based local visual editor for mate-skill",
+  "scripts": {
+    "build": "rsbuild build",
+    "dev": "rsbuild dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@flowgram.ai/free-layout-editor": "1.0.14",
+    "@flowgram.ai/free-snap-plugin": "1.0.14",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "reflect-metadata": "0.2.2",
+    "styled-components": "6.1.19"
+  },
+  "devDependencies": {
+    "@rsbuild/core": "2.1.13",
+    "@rsbuild/plugin-react": "2.1.0",
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "typescript": "5.9.3"
+  }
+}

@@ -29,6 +29,8 @@ argument-hint: ""
 | 外部 Skill 集成 | 待检查 | .mate/skills/*.md |
 | 质量门禁 | 待检查 | .mate/gates/*.md |
 | 执行规则 | 待检查 | .mate/RULES.md |
+| 步骤测试计划 | 待检查 | .mate/tests/test-plan.md |
+| 步骤实测结果 | 待检查 | .mate/tests/test-results.md |
 ```
 
 预检内容包括：
@@ -38,6 +40,10 @@ argument-hint: ""
 4. **RULES.md** 至少有一条规则
 5. **skills/**（可选）如果有外部依赖，每个依赖必须有降级方案
 6. **gates/**（可选）如果有阶段，建议至少有一个阶段有门禁
+7. **test-plan.md** 覆盖每个启用步骤，且每个步骤至少有一个启用测试用例
+8. **test-results.md** 中步骤覆盖率、实际执行率和最终通过率均为 100%
+9. 每个通过用例都有真实执行方法、断言、证据路径和 SHA-256
+10. 不存在 `waiting_user / retrying / failed` 测试节点或未清理的高影响测试数据
 
 ✋ **STOP and WAIT** — 如果预检失败，列出缺失项并要求用户补充后再生成。
 
@@ -64,9 +70,18 @@ argument-hint: ""
 
 询问用户是否确认开始生成。
 
+### 第 2.5 步：真实测试发行门禁
+
+如果 `.mate/tests/` 不存在，必须从 `.mate/flows/*.md` 为每个启用步骤生成测试计划，并按 `workflows/build-from-excel.md` 的步骤 4-7 执行真实测试。
+
+- 测试必须实际运行命令、工具调用、文件转换或业务交互。
+- 只做静态检查、mock 或 Agent 自评不得标记 passed。
+- 测试输入无法安全构造时，写入 `.mate/tests/user-input-requests.md`，将节点置为 `waiting_user` 并请求用户配合。
+- 任一启用步骤未覆盖、未执行、未通过或无证据，必须 STOP，不得进入 Batch 1。
+
 ### 第 3 步：Batch 1 — 核心配置文件（并行）
 
-启动 3 个并行 Agent，分别生成以下文件到 `exports/`：
+启动 3 个并行 Agent，分别生成以下文件到 `exports/.staging-{version}/`：
 
 **Agent A — SKILL.md**
 - 从 PROJECT.md 提取技能名称、描述、命令路由
@@ -94,7 +109,7 @@ argument-hint: ""
 3. 每个 Agent 生成 `commands/{prefix}/{name}.md`
 4. 使用 `templates/COMMAND.md` 模板
 5. 确保命令名称前缀与项目命令前缀一致
-6. 所有命令文件写入 `exports/commands/{prefix}/`
+6. 所有命令文件写入 `exports/.staging-{version}/commands/{prefix}/`
 
 ### 第 5 步：Batch 3 — 工作流文件（并行）
 
@@ -103,7 +118,7 @@ argument-hint: ""
 1. 读取每个流程阶段的规格文件（I/O、分支、门禁、异常处理）
 2. 为每个阶段启动一个 Agent 生成对应 workflow
 3. 使用 `templates/WORKFLOW.md` 模板
-4. 所有 workflow 文件写入 `exports/workflows/`
+4. 所有 workflow 文件写入 `exports/.staging-{version}/workflows/`
 
 ### 第 6 步：交叉校验（After Batch 3）
 
@@ -140,6 +155,10 @@ Batch 3 完成后，启动两个独立 Agent 做交叉校验（详见 `/mate-val
 3. 写入 `exports/playbooks/`
 
 ### 第 10 步：生成报告与更新 STATE.md
+
+生成报告前，必须使用 `.mate/tests/test-plan.md` 对暂存 Skill 执行封装后复测。所有启用步骤至少重放一个实际用例，覆盖率和通过率必须均为 100%。复测结果写入 `.mate/tests/package-replay-results.md`。
+
+复测通过后，用户已明确确认本次构建或使用上游命令的 `--yes` 预授权，才将暂存版本发布到正式 `exports/`。
 
 展示构建结果摘要：
 
@@ -184,14 +203,18 @@ Batch 3 完成后，启动两个独立 Agent 做交叉校验（详见 `/mate-val
 - `exports/templates/*.md` — 模板文件（N 个）
 - `exports/playbooks/*.md` — 场景剧本（按需）
 - `.mate/STATE.md` — 更新构建记录
+- `.mate/tests/test-results.md` — 构建前逐步骤真实测试结果
+- `.mate/tests/package-replay-results.md` — 封装后复测结果
 
 ## 关键规则
 
 - 预检不通过不得开始生成，必须修复所有缺失项
+- 步骤测试覆盖率、实际执行率和通过率必须全部为 100%，且每个用例都有真实证据
+- 无法安全构造测试输入时必须进入 waiting_user 请求用户配合，不得伪造输入或测试结果
 - 所有文件必须基于 `templates/` 中的模板生成，不自由发挥格式
 - Batch 1-5 使用 Agent 并行生成，每批 Agent 同时启动
 - Batch 3 完成后必须启动交叉校验（两个独立 Agent），校验不通过停止后续批次
 - 生成的每一个文件都必须包含版本信息
-- 所有生成文件写入 `exports/`，保持目录结构与 `.mate/` 一致
+- 所有生成文件先写入 `exports/.staging-{version}/`，封装后复测通过才发布到正式 `exports/`
 - 生成后 `STATE.md` 必须记录构建版本、时间和结果
 - 如果某批次中某个 Agent 生成失败，记录失败原因并继续其他 Agent，不整体终止

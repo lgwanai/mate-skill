@@ -31,6 +31,8 @@
 | 节点保障 | `.mate/flows/*.md` / `.mate/gates/*.md` | 每个节点有状态、成功判定、失败判定、重试策略、质量阈值 |
 | 产物清单 | `.mate/flows/*.md` / `.mate/gates/*.md` | 每个步骤有必需产物、路径、格式、验收标准、缺失处理 |
 | 指令契约 | `.mate/flows/*.md` / `.mate/gates/*.md` | 每个节点有允许指令、输入、输出、禁止事项、完成回执 |
+| 步骤测试计划 | `.mate/tests/test-plan.md` | 每个启用步骤至少有一个启用测试用例 |
+| 步骤实测结果 | `.mate/tests/test-results.md` | 覆盖率、执行率、通过率均为 100%，且证据完整 |
 
 ---
 
@@ -74,7 +76,9 @@
 3. 引导用户：「存在 {N} 个检查项未通过。建议先执行对应命令补充，或运行 `/mate-supplement-info` 补全信息。」
 4. **✋ STOP and WAIT** — 用户确认是否继续。不通过项超过 3 个时建议先补充再构建。
 
-**预检全部通过后**，展示生成计划概览。
+测试规格或证据缺失时，按 `workflows/build-from-excel.md` 的步骤 4-7 生成测试计划、准备输入并逐步骤真实执行。无法安全构造输入时进入 `waiting_user`；不得用静态检查、mock 或 Agent 自评替代。
+
+**预检和实测门禁全部通过后**，展示生成计划概览。
 
 ### 第 2 步：生成计划展示
 
@@ -125,7 +129,9 @@
   - 总计预计: ~5 分钟
 
 ### 输出目录
-  exports/
+
+所有批次先生成到 `exports/.staging-{version}/`。正式 `exports/` 只接收已经通过封装后复测的暂存版本。
+  exports/.staging-{version}/
   ├── SKILL.md
   ├── CLAUDE.md
   ├── AGENTS.md
@@ -186,7 +192,7 @@
 
 1. 读取 templates/SKILL-template.md 作为模板填入占位符
 2. 所有 {{PLACEHOLDER}} 必须被真实内容替换，不允许残留模板标记
-3. 生成文件写入 exports/SKILL.md
+3. 生成文件写入 exports/.staging-{version}/SKILL.md
 4. 命令路由节必须包含 routes/commands/ 两个子节
 5. 必须遵守：
    - 中文优先
@@ -200,7 +206,7 @@
    - 引用命令路径使用 exports/commands/{prefix}/<文件名>.md
 ```
 
-**输出文件**：`exports/SKILL.md`
+**输出文件**：`exports/.staging-{version}/SKILL.md`
 
 #### Agent 1.2：生成 CLAUDE.md
 
@@ -221,14 +227,14 @@
 
 1. 读取 templates/CLAUDE-template.md 作为模板填入占位符
 2. 所有 {{PLACEHOLDER}} 必须被真实内容替换
-3. 生成文件写入 exports/CLAUDE.md
+3. 生成文件写入 exports/.staging-{version}/CLAUDE.md
 4. 保持轻薄入口风格（不超过 60 行）
 5. 包含基本的安装指引和命令路由说明
 6. 不重复 SKILL.md 中的业务逻辑
 7. 必须提示 `STATE.md` 是节点状态、重试、依赖检测和质量结果的权威状态文件
 ```
 
-**输出文件**：`exports/CLAUDE.md`
+**输出文件**：`exports/.staging-{version}/CLAUDE.md`
 
 #### Agent 1.3：生成 AGENTS.md
 
@@ -250,14 +256,14 @@
 
 1. 读取 templates/AGENTS-template.md 作为模板填入占位符
 2. 所有 {{PLACEHOLDER}} 必须被真实内容替换
-3. 生成文件写入 exports/AGENTS.md
+3. 生成文件写入 exports/.staging-{version}/AGENTS.md
 4. 命令列表以 Markdown 表格形式展示
 5. 包含不可妥协的原则节
 6. 支持 Codex 和 OpenCode Agent 入口说明
 7. 包含节点状态机、BLOCKING gate、工具安装确认和降级执行的不可妥协原则
 ```
 
-**输出文件**：`exports/AGENTS.md`
+**输出文件**：`exports/.staging-{version}/AGENTS.md`
 
 #### Batch 1 后处理
 
@@ -268,9 +274,9 @@
 
 ```
 Batch 1 完成：
-  ✅ SKILL.md — exports/SKILL.md（{行数} 行）
-  ✅ CLAUDE.md — exports/CLAUDE.md（{行数} 行）
-  ✅ AGENTS.md — exports/AGENTS.md（{行数} 行）
+  ✅ SKILL.md — exports/.staging-{version}/SKILL.md（{行数} 行）
+  ✅ CLAUDE.md — exports/.staging-{version}/CLAUDE.md（{行数} 行）
+  ✅ AGENTS.md — exports/.staging-{version}/AGENTS.md（{行数} 行）
 
 是否继续生成命令文件（Batch 2）？(yes/no)
 ```
@@ -332,7 +338,7 @@ Batch 1 完成：
 5. 每条命令文件在「工作流」节中引用对应 workflow 路径
 6. 产出物必须列出具体文件路径
 7. 关键规则至少包含 5 条
-8. 生成文件写入 exports/commands/{prefix}/{name}.md
+8. 生成文件写入 exports/.staging-{version}/commands/{prefix}/{name}.md
 9. 所有内容使用中文
 10. 如果命令会执行多节点 workflow，必须说明每个节点的状态更新、重试上限和质量放行条件
 11. 如果命令调用外部工具，必须引用检测命令、安装策略和降级方案
@@ -363,7 +369,7 @@ Batch 1 完成：
 ```
 Batch 2 完成：
   ✅ 生成了 {N} 个命令文件
-  📂 输出: exports/commands/{prefix}/
+  📂 输出: exports/.staging-{version}/commands/{prefix}/
   ⏱️ 耗时: {秒数}s
 
 是否继续生成工作流文件（Batch 3）？(yes/no)
@@ -395,7 +401,7 @@ Batch 2 完成：
 
 命令名: {prefix}-{name}
 命令描述: {描述}
-命令文件路径: exports/commands/{prefix}/{name}.md
+命令文件路径: exports/.staging-{version}/commands/{prefix}/{name}.md
 
 ## 业务流程上下文
 
@@ -420,7 +426,7 @@ Batch 2 完成：
 5. 如果工作流包含外部 SKILL 检测写具体检测命令（如 `ls ~/workspace/xx-skill/SKILL.md`）
 6. 降级方案必须具体可执行，不能只说「手动处理」
 7. 每一步如有必要更新 STATE.md 必须在步骤中明确标注
-8. 生成文件写入 exports/workflows/{name}.md
+8. 生成文件写入 exports/.staging-{version}/workflows/{name}.md
 9. 所有内容使用中文
 10. 每个执行步骤必须包含节点 ID、前置节点、成功判定、失败判定、超时策略、重试策略、质量阈值
 11. 下游步骤必须显式检查上游状态为 `passed` 后才能继续
@@ -473,7 +479,7 @@ Batch 2 完成：
 ```
 Batch 3 完成：
   ✅ 生成了 {N} 个工作流文件
-  📂 输出: exports/workflows/
+  📂 输出: exports/.staging-{version}/workflows/
   ⏱️ 耗时: {秒数}s
 
 进入交叉验证阶段...
@@ -490,14 +496,14 @@ Batch 3 完成：
 **检查范围**：
 
 1. **命令列表一致性**
-   - 读取 `exports/SKILL.md` 中的命令路由表
-   - 读取 `exports/commands/{prefix}/` 目录中的实际文件名
+   - 读取 `exports/.staging-{version}/SKILL.md` 中的命令路由表
+   - 读取 `exports/.staging-{version}/commands/{prefix}/` 目录中的实际文件名
    - 检查：每条列出的命令都有对应的文件，每个文件都有对应的命令
    - 标记：存在但不匹配的命令名、多余文件、缺失文件
 
 2. **命令-工作流引用一致性**
    - 对每个命令文件，提取其引用的 workflow 路径
-   - 检查引用的 workflow 文件是否存在于 `exports/workflows/` 目录
+   - 检查引用的 workflow 文件是否存在于 `exports/.staging-{version}/workflows/` 目录
    - 标记：引用了不存在的 workflow、路径错误
 
 3. **命令名前缀一致性**
@@ -679,7 +685,7 @@ Batch 3 完成：
 
 ## 输出约束
 
-1. 生成文件写入 exports/references/methodology.md
+1. 生成文件写入 exports/.staging-{version}/references/methodology.md
 2. 方法论文件包含以下节：
    - 概述：本数字员工的设计方法论
    - 流程架构：从输入到输出的完整链路图（ASCII）
@@ -713,7 +719,7 @@ Batch 3 完成：
 
 ## 输出约束
 
-1. 生成文件写入 exports/references/quality-gates.md
+1. 生成文件写入 exports/.staging-{version}/references/quality-gates.md
 2. 质量门禁文件包含：
    - 概述：质量保障体系
    - 门禁清单：每个门禁的触发条件、确认内容、用户选项
@@ -731,7 +737,7 @@ Batch 3 完成：
 Batch 4 完成：
   ✅ references/methodology.md
   ✅ references/quality-gates.md
-  📂 输出: exports/references/
+  📂 输出: exports/.staging-{version}/references/
 
 是否继续生成模板文件（Batch 5）？(yes/no)
 ```
@@ -773,7 +779,7 @@ Batch 4 完成：
 3. 模板包含完整的文件结构节
 4. 模板节中留有注释说明每部分的预期用途
 5. 模板不得包含具体项目内容，只含结构和占位符
-6. 生成文件写入 exports/templates/{name}.md.tmpl
+6. 生成文件写入 exports/.staging-{version}/templates/{name}.md.tmpl
 7. 所有内容使用中文
 ```
 
@@ -786,7 +792,7 @@ Batch 4 完成：
 ```
 Batch 5 完成：
   ✅ 生成了 {N} 个模板文件
-  📂 输出: exports/templates/
+  📂 输出: exports/.staging-{version}/templates/
 ```
 
 ### 第 9 步：Batch 6 — 生成场景剧本（可选）
@@ -821,11 +827,25 @@ Batch 5 完成：
    - 期望输出
    - 常见问题
 2. 每个步骤引用具体的命令和 workflow
-3. 生成文件写入 exports/playbooks/{scene-name}.md
+3. 生成文件写入 exports/.staging-{version}/playbooks/{scene-name}.md
 4. 所有内容使用中文
 ```
 
 **✋ STOP and WAIT（只在有 playbooks 时）** — 展示摘要后询问是否继续完成。
+
+### 第 9.5 步：封装后逐步骤复测与发布
+
+1. 对 `exports/.staging-{version}/` 运行 `.mate/tests/test-plan.md` 中的测试矩阵。
+2. 命令入口必须从暂存 `SKILL.md` 和 `commands/` 路由，工作流逻辑必须从暂存 `workflows/` 执行。
+3. 每个启用步骤至少重放一个实际用例；不得用静态对比、mock 或 Agent 自评替代。
+4. 结果写入 `.mate/tests/package-replay-results.md`，包含执行方法、断言、证据路径和 SHA-256。
+5. 覆盖率、执行率和通过率必须均为 100%，且无 `waiting_user / retrying / failed`。
+6. 用户已确认本次构建或由上游 `--yes` 预授权后，才把暂存版本发布为正式 `exports/`。
+
+任一条件不满足时：
+
+> **STOP and WAIT — BLOCKING gate**
+> 暂存 Skill 未通过封装后复测，禁止发布。
 
 ### 第 10 步：构建完成
 
@@ -890,6 +910,9 @@ Batch 5 完成：
 - 总文件数: {N} 个
 - 模板占位符解析率: 100%（无残留 {{PLACEHOLDER}}）
 - 外部 Skill 降级方案: {N} 条全部配置完成
+- 步骤实测覆盖率: 100%
+- 步骤实测通过率: 100%
+- 封装后复测: 100% passed
 
 ### 下一步建议
 
@@ -926,12 +949,14 @@ Batch 5 完成：
 - **每一批次完成必须展示摘要**，用户确认后才能进入下一批
 - **Agent 调用失败必须重试**，最多重试 3 次，失败后记录到 STATE.md 错误清单
 - **交叉验证是强制门禁**，❌ 不通过项必须全部解决才能继续到 Batch 4
+- **步骤真实测试是发行门禁**，覆盖率、执行率、通过率和证据完整率必须全部为 100%
+- **暂存版本必须完成封装后复测**，未通过时不得发布到正式 exports/
 - **模板占位符必须全部解析**，不允许残留 {{PLACEHOLDER}} 到生成的 SKILL.md / CLAUDE.md / AGENTS.md 中
 - **命令文件的实际文件名、YAML 头部 name、SKILL.md 路由表中的命令名**三者必须一致
 - **工作流文件引用的命令和文件路径**必须准确对应实际生成的文件
-- **生成过程中所有 agent 输出的中间文件**不写入 exports/，只在完成后写入最终产物
+- **生成过程中所有 agent 输出的中间文件**只写入 `exports/.staging-{version}/`，复测通过后再发布
 - 每个命令文件必须包含 BLOCKING gate（即使不使用，也要在「关键规则」中解释原因）
-- 降级方案「手动处理」不允许出现在生成文件中，必须具体到「通过 XX 步骤 YY 工具手动操作」
+- 降级方案不得只写「手动处理」，必须给出具体操作、输入、输出、保存位置、恢复命令和验证方式
 - 每个 workflow 的 STATE.md 更新步骤不能遗漏
 - 版本号从 v1.0 开始，批量构建递增到 v1.x
 - 所有生成操作实时更新 STATE.md，发生错误则在当前待处理中记录

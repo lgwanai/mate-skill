@@ -55,6 +55,8 @@ bash scripts/install.sh --codex --opencode --claude
 - `/mate-list-rules` — 查看规则清单
 
 **构建与导出**：
+- `/mate-create-skill [项目名或路径] [--port 3210]` — 启动 FlowGram 可视化编排器，发布后联动 Agent 生成 Skill zip
+- `/mate-build-from-excel [Excel路径] [--project 项目名] [--yes]` — 从标准 Excel 全量导入，逐步骤实测后打包
 - `/mate-build-from-spec [流程描述文件路径] [--project 项目名]` — 从流程描述文件导入规格，校验后打包成 Skill
 - `/mate-build` — 生成所有 Skill 文件
 - `/mate-validate` — 交叉质检
@@ -77,4 +79,8 @@ bash scripts/install.sh --codex --opencode --claude
 - `/mate-init` 每轮最多 3 问，缺失信息记入 PROJECT.md 和 STATE.md
 - `/mate-extract-history` 只能萃取并落盘描述文件，用户确认前不得打包
 - `/mate-build-from-spec` 必须先校验可行性和外部依赖 Skill 正确性，用户确认后才能打包
+- `/mate-build-from-excel` 必须保持所有非空字段、实现现有配置 100% 映射，并要求每个启用步骤实际测试通过
+- `/mate-create-skill` 的保存与发布必须分离；Agent 只消费新的 `published` revision，并使用 `skill-creator` 校验后生成 zip
+- 测试输入无法安全构造时必须进入 `waiting_user`，每轮最多请求 2-3 项具体输入
+- 未达到步骤测试覆盖率 100%、通过率 100% 或缺少执行证据时不得发布到 `exports/`
 - 所有用户回答、中间判断、决策记录必须落盘到 `.mate/**/*.md`

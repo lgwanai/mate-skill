@@ -12,6 +12,7 @@
 
 - 流程描述文件存在且可读。
 - 文件可以是 Markdown，推荐按 `templates/FLOW-DESCRIPTION.md` 填写。
+- 如果文件扩展名为 `.xlsx`，立即路由到 `workflows/build-from-excel.md`。
 - 当前工作区可写。
 
 ## 执行步骤
@@ -135,6 +136,15 @@ test -f "{spec_path}" && test -r "{spec_path}"
 
 ### 步骤 7：用户确认后打包
 
+用户确认前，必须先从每个阶段的步骤生成 `.mate/tests/test-plan.md`，并按 `workflows/build-from-excel.md` 的“准备测试输入 → 逐步骤真实测试 → 实测门禁”协议执行。Markdown 规格和 Excel 规格使用相同发行标准：
+
+- 每个启用步骤至少一个启用测试用例。
+- 测试定义覆盖率 100%。
+- 实际执行率和最终通过率 100%。
+- 每个用例有执行方法、断言、证据路径和 SHA-256。
+- 无法构造输入时进入 `waiting_user`，向用户请求具体文件、值、测试账号、授权或判断。
+- 测试失败时禁止调用 `/mate-build`。
+
 如果存在 P0 阻断项：
 
 > **STOP and WAIT — BLOCKING gate**
@@ -158,4 +168,5 @@ test -f "{spec_path}" && test -r "{spec_path}"
 - 可行性校验不通过不得打包。
 - 外部依赖 Skill 正确性未确认不得打包。
 - 必需产物和指令契约缺失不得打包。
+- 步骤真实测试未达到覆盖率和通过率 100% 不得打包。
 - 所有导入、校验、确认记录必须落盘。

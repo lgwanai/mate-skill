@@ -88,6 +88,13 @@ Agent A 输出格式：
 - 每个文件是否包含「概述」「工作流」「产出物」「关键规则」四个必要节？
 - Workflow 文件是否有明确的步骤编号？
 
+**维度 5：逐步骤真实测试证据**
+- `.mate/tests/test-plan.md` 是否覆盖 exports 中所有启用 workflow 步骤？
+- `.mate/tests/test-results.md` 的覆盖率、执行率和通过率是否均为 100%？
+- 每个 passed 用例是否有实际执行方法、断言、证据路径和 SHA-256？
+- 是否存在只做静态检查、mock 或 Agent 自评却标记 passed 的用例？
+- `.mate/tests/package-replay-results.md` 是否证明暂存 Skill 已逐步骤复测通过？
+
 Agent B 输出格式：
 
 ```json
@@ -179,6 +186,8 @@ Agent B:
 
 - 控制台输出交叉质检报告（通过/警告/失败 + 修复建议）
 - `.mate/STATE.md` — 更新校验记录和状态标记
+- `.mate/tests/test-results.md` — 逐步骤真实测试证据
+- `.mate/tests/package-replay-results.md` — 封装后复测证据
 
 ## 关键规则
 
@@ -186,6 +195,7 @@ Agent B:
 - Agent 输出必须结构化（JSON 格式），便于汇总展示
 - 每个发现项必须有 severity（pass/warning/error）、detail 和 suggest（修复建议）
 - 有 error 时标记为「不可发行」，必须修复后才能安装或导出
+- 测试覆盖率、执行率、通过率或证据完整率低于 100% 时必须标记为「不可发行」
 - 修复建议必须可操作（包含具体命令或文件修改路径）
 - 校验不覆盖项目本身，只检查 exports/ 中的生成文件
 - 如果 exports/ 为空，必须提示先执行 `/mate-build`，不得直接报告 0 个问题

@@ -9,6 +9,34 @@
   "template_engine": "markdown",
   "cross_validation_agents": 2,
 
+  "excel_import": {
+    "schema_version": "mate-skill-excel/v1",
+    "template_path": "templates/mate-skill-config-template.xlsx",
+    "schema_path": "templates/MATE-SKILL-EXCEL-SCHEMA.md",
+    "preserve_unknown_columns": true,
+    "preserve_unknown_config_keys": true,
+    "source_map_required": true,
+    "block_on_unmapped_nonempty_cell": true
+  },
+
+  "step_testing": {
+    "required_before_release": true,
+    "required_step_coverage": 1.0,
+    "required_pass_rate": 1.0,
+    "allow_static_only_pass": false,
+    "allow_mock_only_pass": false,
+    "evidence_required": true,
+    "evidence_hash": "sha256",
+    "workspace_path": ".mate/tests/workspace",
+    "evidence_path": ".mate/tests/evidence",
+    "user_input_request_path": ".mate/tests/user-input-requests.md",
+    "max_user_questions_per_round": 3,
+    "retest_affected_downstream": true,
+    "package_replay_required": true,
+    "staging_export_path": "exports/.staging-{version}",
+    "block_high_impact_without_confirmation": true
+  },
+
   "round_configuration": {
     "round_1": {
       "label": "项目命名与定位",
@@ -103,7 +131,7 @@
     "flow_orchestration": ["add-flow", "insert-flow", "del-flow", "edit-flow", "move-flow", "validate-flow"],
     "skill_integration": ["add-skill", "del-skill", "check-deps"],
     "rule_management": ["add-rule", "del-rule", "list-rules", "add-gate"],
-    "build_export": ["build", "validate", "export", "install"],
+    "build_export": ["build-from-excel", "build-from-spec", "build", "validate", "export", "install"],
     "diagnostics": ["doctor"]
   },
 

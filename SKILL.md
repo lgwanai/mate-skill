@@ -32,6 +32,12 @@ mate-skill 不是只生成文档的脚手架，而是面向企业级 Agent 工�
 17. **步骤产物清单**：每个 workflow 步骤必须声明必需产物、可选产物、保存路径、格式、验收标准和缺失处理。必需产物缺失时不得进入下一步。
 18. **指令输出契约**：每个节点必须声明允许输出给 Agent/用户/工具的指令范围、必含字段、禁止事项和完成回执格式。不得发出未登记、不可验证或跳过产物校验的指令。
 19. **清单驱动校验**：`/mate-build` 和 `/mate-validate` 必须按步骤产物清单逐项核对，确认文件存在、内容非空、格式正确、引用可解析、质量达标；任何遗漏必须阻断并生成修复任务。
+20. **Excel 全量兼容**：标准 Excel 模板必须覆盖现有项目、工作流、步骤、I/O、工具、规则、门禁、产物、指令、命令、全局配置和发行设置；任何非空字段不得静默丢弃。
+21. **逐步骤真实测试**：每个启用步骤在发行前必须至少有一个启用测试用例并实际执行。测试覆盖率和最终通过率必须均为 100%，纯静态检查、mock 或 Agent 自评不得计为通过。
+22. **无法构造输入即等待用户**：真实测试需要业务文件、账号、凭据、样本、授权或人工判断且无法安全构造时，必须写入 `.mate/tests/user-input-requests.md`，将节点置为 `waiting_user`，每轮最多请求 2-3 项输入。
+23. **测试证据与可追溯性**：每次测试必须保存执行方法、输入脱敏指纹、实际输出、断言、清理结果、证据路径和 SHA-256；规格变更后必须重测受影响步骤及下游步骤。
+24. **暂存复测后发布**：Skill 先生成到 `exports/.staging-{version}/`，按相同测试矩阵完成封装后复测，全部通过并获得用户确认或 `--yes` 预授权后才发布到正式 `exports/`。
+25. **可视化发布协议**：`/mate-create-skill` 的保存只写 `.mate/` 描述并置为 `draft`；发布生成唯一 `publish_id`。Agent 必须按该 revision 真实测试、使用 `skill-creator` 校验，成功后才能写 `.skill.zip` 和 `packaged` 状态。
 
 ## 命令路由
 
@@ -71,6 +77,8 @@ mate-skill 不是只生成文档的脚手架，而是面向企业级 Agent 工�
 - `/mate-list-rules`：查看当前规则清单
 
 **构建与导出**：
+- `/mate-create-skill [项目名或路径] [--port 3210]`：启动 FlowGram 本地编排页面，发布后联动 Agent 生成 Skill zip
+- `/mate-build-from-excel [Excel路径] [--project 项目名] [--yes]`：从标准 Excel 全量导入，逐步骤实测并打包
 - `/mate-build-from-spec [流程描述文件路径] [--project 项目名]`：从流程描述文件导入规格，校验后打包成 Skill
 - `/mate-build`：生成所有 Skill 文件（SKILL.md / CLAUDE.md / AGENTS.md / commands/ / workflows/ 等）
 - `/mate-validate`：交叉质检已生成的文件
@@ -87,5 +95,6 @@ mate-skill 不是只生成文档的脚手架，而是面向企业级 Agent 工�
 - 流程模式库：`references/flow-patterns.md`
 - 质量门禁：`references/quality-gates.md`
 - 外部技能集成：`references/skill-integration.md`
+- 可视化编排协议：`references/visual-orchestration.md`
 - 模板：`templates/*.md`
 - 场景剧本：`playbooks/*.md`

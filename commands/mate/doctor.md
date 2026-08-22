@@ -32,6 +32,7 @@ argument-hint: "[--fix]"
 | `skills/` | 目录必须存在 | WARN（仅第3轮后） |
 | `gates/` | 目录必须存在 | WARN（仅第2轮后） |
 | `RULES.md` | 必须存在 | WARN（仅第4轮后） |
+| `tests/` | 必须包含测试计划、结果和证据 | ERROR（构建前后） |
 | `exports/` | 必须存在 | WARN（仅第5轮后） |
 
 ### 第 3 步：文件内容校验
@@ -68,6 +69,15 @@ argument-hint: "[--fix]"
 2. 检查是否有与流程阶段 gate 矛盾的规则
 3. 冲突标记为 WARN
 
+### 第 6.5 步：逐步骤真实测试健康检查
+
+1. 对比 `.mate/flows/*.md` 中启用步骤和 `.mate/tests/test-plan.md`，测试覆盖率必须为 100%。
+2. 检查 `.mate/tests/test-results.md` 的实际执行率、通过率和证据完整率是否均为 100%。
+3. 检查每个 passed 用例是否包含执行方法、实际输出、断言、证据路径和 SHA-256。
+4. 检查是否存在静态检查、mock 或 Agent 自评冒充实际测试。
+5. 构建后检查 `.mate/tests/package-replay-results.md`，确认封装后复测 100% 通过。
+6. 任一项不满足时标记 ERROR，并阻止安装、导出和发行。
+
 ### 第 7 步：展示诊断报告（BLOCKING）
 
 按严重程度分层展示：
@@ -99,7 +109,7 @@ argument-hint: "[--fix]"
 
 如果传了 `--fix` 标记，自动修复以下安全项：
 
-1. 缺失的目录结构（`flows/`、`skills/`、`gates/`、`exports/`）
+1. 缺失的目录结构（`flows/`、`skills/`、`gates/`、`tests/`、`exports/`）
 2. PROJECT.md 缺少的必填字段（用默认值填充）
 3. STATE.md 中缺失的 `created_at`/`updated_at` 字段
 
@@ -125,4 +135,5 @@ argument-hint: "[--fix]"
 - 任何可能影响数据完整性的修改都必须先展示变更清单，**STOP and WAIT** 用户确认
 - 修复前自动备份被修改文件为 `{文件}.bak`
 - 诊断完成后，汇总展示可以手动修复的项及对应的命令（如 `/mate-edit-flow`、`/mate-add-skill`）
+- 测试证据缺失或未通过不得自动修复为 passed
 - 中文输出
